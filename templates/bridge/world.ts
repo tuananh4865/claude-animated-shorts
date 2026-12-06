@@ -22,6 +22,12 @@ export const loadKit = () => {
   if (!kitP) {
     const loader = new GLTFLoader();
     kitP = Promise.all(KENNEY.map((n) => loader.loadAsync(staticFile(`bridge/kenney/${n}.glb`)).then((g) => [n, g.scene] as const).catch(() => [n, null] as const)))
+      .then((list) => {
+        // a missing .glb used to vanish silently (no trees/props in the frame): say which ones are missing
+        const missing = list.filter((e) => !e[1]).map((e) => e[0]);
+        if (missing.length) console.warn(`[kenney] ${missing.length}/${list.length} models missing in public/bridge/kenney/: ${missing.join(", ")}`);
+        return list;
+      })
       .then((list) => Object.fromEntries(list.filter((e) => e[1]).map(([n, s]) => [n, s!])) as Kit);
   }
   return kitP;
